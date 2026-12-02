@@ -47,7 +47,8 @@ internal static class Launcher
                 FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                 Arguments = "-NoProfile -STA -ExecutionPolicy Bypass -File " +
                     Quote(Path.Combine(scripts, "Bing-Archiv-Fenster.ps1")) +
-                    " -InstallationsOrdner " + Quote(Path.GetDirectoryName(assembly.Location)),
+                    " -InstallationsOrdner " + Quote(Path.GetDirectoryName(assembly.Location)) +
+                    " -LauncherDatei " + Quote(assembly.Location),
                 WorkingDirectory = scripts,
                 UseShellExecute = false,
                 CreateNoWindow = true

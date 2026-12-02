@@ -4,7 +4,7 @@
 #  Liest und schreibt die config.ini unter Dokumente\Bing-Archiv.
 #  Kommentare in der config.ini bleiben erhalten.
 # ============================================================
-param([string]$InstallationsOrdner = '')
+param([string]$InstallationsOrdner = '', [string]$LauncherDatei = '')
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
@@ -226,6 +226,11 @@ try {
     $form.Text = "Bing-Archiv - Einstellungen"
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"
+    $form.ShowInTaskbar = $true
+    $form.ShowIcon = $true
+    if ($LauncherDatei) {
+        Initialize-BingTaskleiste $form $LauncherDatei
+    }
     $form.MaximizeBox = $false
     $form.ClientSize = New-Object System.Drawing.Size(645, 690)
     $form.Font = New-Object System.Drawing.Font("Segoe UI", 9)

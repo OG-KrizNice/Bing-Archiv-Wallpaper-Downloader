@@ -45,9 +45,44 @@ function Get-BingDesignFarben([string]$name, $eigeneFarben) {
     return $farben
 }
 
+function Import-BingFensterStil {
+    if (-not ('BingFensterStil' -as [type])) {
+        Add-Type -Path (Join-Path $PSScriptRoot 'Fenster-Stil.cs')
+    }
+}
+
+function Initialize-BingTaskleiste($form, [string]$launcher) {
+    Import-BingFensterStil
+    $form.Add_HandleCreated({
+        param($sender, $ereignis)
+        [BingFensterStil]::SetTaskbarIdentity($sender.Handle, $launcher)
+    }.GetNewClosure())
+    $form.Add_FormClosed({
+        param($sender, $ereignis)
+        if ($sender.IsHandleCreated) { [BingFensterStil]::SetTaskbarIdentity($sender.Handle, $null) }
+    })
+}
+
+function Set-BingFensterStil($form, $farben) {
+    if (-not $script:BingFensterIcon) {
+        $script:BingFensterIcon = New-Object Drawing.Icon((Join-Path $PSScriptRoot 'Bing-Archiv.ico'))
+    }
+    $form.Icon = $script:BingFensterIcon
+    Import-BingFensterStil
+    if (-not [Windows.Forms.SystemInformation]::HighContrast) {
+        $dunkel = $farben.background.GetBrightness() -lt 0.5
+        $hintergrund = [Drawing.ColorTranslator]::ToWin32($farben.background)
+        $schrift = [Drawing.ColorTranslator]::ToWin32($farben.text)
+        [BingFensterStil]::SetTitleBar($form.Handle, $dunkel, $hintergrund, $schrift)
+    }
+}
+
 function Set-BingDesign($element, $farben) {
     $element.ForeColor = $farben.text
-    if ($element -is [Windows.Forms.Form] -or $element -is [Windows.Forms.PictureBox]) {
+    if ($element -is [Windows.Forms.Form]) {
+        $element.BackColor = $farben.background
+        Set-BingFensterStil $element $farben
+    } elseif ($element -is [Windows.Forms.PictureBox]) {
         $element.BackColor = $farben.background
     } elseif ($element -is [Windows.Forms.Button]) {
         $element.UseVisualStyleBackColor = $false

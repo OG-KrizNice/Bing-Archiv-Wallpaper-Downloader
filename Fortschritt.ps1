@@ -4,6 +4,7 @@ function Show-BingFortschritt($eltern, [string[]]$argumente, [string]$arbeitsord
     }
     $fenster = New-Object Windows.Forms.Form
     $fenster.Text = 'Bing-Archiv - Fortschritt'
+    $fenster.ShowInTaskbar = $false
     $fenster.StartPosition = 'CenterParent'
     $fenster.ClientSize = New-Object Drawing.Size(800, 490)
     $fenster.MinimumSize = New-Object Drawing.Size(470, 300)
