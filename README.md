@@ -1,0 +1,17 @@
+# Bing-Archiv Wallpaper Downloader
+
+Lädt Bilder aus dem Bing-Wallpaper-Archiv herunter und kann kleinere Bilder mit Real-ESRGAN hochskalieren.
+
+## Windows-EXE
+
+Lade `Bing-Archiv.exe` aus den [GitHub-Releases](https://github.com/OG-KrizNice/Bing-Archiv-Wallpaper-Downloader/releases) herunter und starte sie. Die App prüft beim Start das offizielle Real-ESRGAN-Windows-Paket und kann es automatisch herunterladen und aktualisieren. Das Hochskalieren benötigt eine Vulkan-kompatible Grafikkarte.
+
+Einstellungen und App-Daten liegen unter **Dokumente → Bing-Archiv**. Originale landen standardmäßig unter **Downloads → Bing-Archiv**. Den Download- und den 4K-Ordner kannst du im Einstellungsfenster ändern und speichern.
+
+- **Speichern und starten** öffnet das Live-Protokoll für Download und Hochskalieren.
+- **Galerie** öffnet rechts den eingestellten 4K-Ordner. Wähle einen Unterordner und ein Bild, um Vorschau, Auflösung, Dateigröße und lesbare Bildmetadaten anzuzeigen.
+- **Design** bietet sechs Farbschemata und unterstützt eigene Design-JSON-Dateien.
+
+## Aus dem Quellcode bauen
+
+Starte im Projektordner unter Windows `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Exe.ps1`. Das Buildskript verwendet den C#-Compiler aus dem auf Windows vorhandenen .NET Framework und legt `Bing-Archiv.exe` im Projektordner ab.
