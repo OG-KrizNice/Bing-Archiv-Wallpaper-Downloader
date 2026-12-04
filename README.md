@@ -2,6 +2,8 @@
 
 Lädt Bilder aus dem Bing-Wallpaper-Archiv herunter und kann kleinere Bilder mit Real-ESRGAN hochskalieren.
 
+![Bing-Archiv in Aktion mit Einstellungen, 4K-Galerie und Live-Protokoll](docs/bing-archiv-demo.gif)
+
 ## Windows-EXE
 
 Lade `Bing-Archiv.exe` aus den [GitHub-Releases](https://github.com/OG-KrizNice/Bing-Archiv-Wallpaper-Downloader/releases) herunter und starte sie. Die App prüft beim Start das offizielle Real-ESRGAN-Windows-Paket und kann es automatisch herunterladen und aktualisieren. Das Hochskalieren benötigt eine Vulkan-kompatible Grafikkarte.
