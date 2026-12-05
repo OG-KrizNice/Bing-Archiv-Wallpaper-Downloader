@@ -2,7 +2,7 @@
 $global:BingCatalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Bing-Locale.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $global:BingUiState = @{ Language = 'de'; Selected = 'de'; Auto = $false; Pending = $false }
 $global:BingUiPath = ''
-$global:BingVersion = [version]'1.0.2'
+$global:BingVersion = [version]'1.1.0'
 $global:BingRepo = 'OG-KrizNice/Bing-Archiv-Wallpaper-Downloader'
 
 function global:Bing-T([string]$key) {

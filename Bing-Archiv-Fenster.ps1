@@ -349,7 +349,7 @@ try {
     Show-BingGalerie $form $tbUp $btnGalerie
 
     $updateStatus = Neue-Beschriftung $form (Bing-T 'Real-ESRGAN wird geprueft ...') 12 667 620
-    $updateStatus.Tag = 'BingHinweis'
+    $updateStatus.Tag = 'BingStatus'
     $tipp = New-Object System.Windows.Forms.ToolTip
     $tipp.SetToolTip($tbExe, 'Leeres Feld: Real-ESRGAN automatisch verwalten')
 

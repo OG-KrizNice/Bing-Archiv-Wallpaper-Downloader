@@ -11,6 +11,7 @@
 
     $status = New-Object Windows.Forms.Label
     $status.Text = (Bing-T 'Bing-Archiv arbeitet ...')
+    $status.Tag = 'BingStatus'
     $status.SetBounds(12, 12, 776, 22)
     $status.Anchor = 'Top, Left, Right'
     $fenster.Controls.Add($status)

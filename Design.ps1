@@ -1,11 +1,9 @@
-﻿$global:BingDesigns = [ordered]@{
-    Dunkel = @{
-        background='#10151e'; surface='#18212e'; raised='#243143'; line='#526179'
-        primary='#2563eb'; text='#f1f5f9'; muted='#bac7d8'; focus='#fbbf24'; error='#fda4af'
-    }
-    Hell = @{
-        background='#e8eff5'; surface='#f9fbfd'; text='#17283a'; muted='#40586e'; line='#aab9c5'; raised='#e5eef7'
-    }
+﻿$global:BingStandardThemes = @{}
+$global:BingBasisFarben = @('background', 'surface', 'raised', 'line', 'primary', 'text', 'muted', 'focus', 'error')
+$global:BingZusatzFarben = @('onPrimary', 'statusBar', 'onStatusBar', 'navigationBar', 'onNavigationBar')
+$global:BingDesigns = [ordered]@{
+    Dunkel = $null
+    Hell = $null
     Kontrast = @{
         background='#090717'; surface='#16122a'; text='#fff9eb'; muted='#e3d8fb'; line='#8873b3'; raised='#271f40'
     }
@@ -26,7 +24,7 @@
 function global:ConvertTo-BingDesign($daten) {
     $farben = @{}
     foreach ($eintrag in $daten.PSObject.Properties) {
-        if (-not $global:BingDesigns.Dunkel.ContainsKey($eintrag.Name)) { continue }
+        if ($eintrag.Name -notin ($global:BingBasisFarben + $global:BingZusatzFarben)) { continue }
         if ($eintrag.Value -isnot [string] -or $eintrag.Value -notmatch '^#[a-fA-F0-9]{6}$') {
             throw 'Die Farben muessen im Format #RRGGBB angegeben sein.'
         }
@@ -40,6 +38,10 @@ function global:Get-BingDesignFarben([string]$name, $eigeneFarben) {
     $palette = $global:BingDesigns.Dunkel.Clone()
     $auswahl = if ($name -eq 'Eigenes Design') { $eigeneFarben } else { $global:BingDesigns[$name] }
     foreach ($key in $auswahl.Keys) { $palette[$key] = $auswahl[$key] }
+    if (-not $auswahl -or -not $auswahl.ContainsKey('statusBar')) { $palette.statusBar = $palette.surface }
+    if (-not $auswahl -or -not $auswahl.ContainsKey('onStatusBar')) { $palette.onStatusBar = $palette.text }
+    if (-not $auswahl -or -not $auswahl.ContainsKey('navigationBar')) { $palette.navigationBar = $palette.surface }
+    if (-not $auswahl -or -not $auswahl.ContainsKey('onNavigationBar')) { $palette.onNavigationBar = $palette.text }
     $farben = @{}
     foreach ($key in $palette.Keys) { $farben[$key] = [Drawing.ColorTranslator]::FromHtml($palette[$key]) }
     return $farben
@@ -60,7 +62,7 @@ function global:Read-BingTheme($daten) {
     if ($daten.mode -isnot [string] -or $daten.mode -cnotin @('light', 'dark', 'system')) {
         throw 'Der Theme-Modus ist ungueltig.'
     }
-    $schluessel = @($global:BingDesigns.Dunkel.Keys) + @('onPrimary', 'statusBar', 'onStatusBar', 'navigationBar', 'onNavigationBar')
+    $schluessel = $global:BingBasisFarben + $global:BingZusatzFarben
     foreach ($modus in @('light', 'dark')) {
         foreach ($farbe in $schluessel) {
             $wert = $daten.palettes.$modus.$farbe
@@ -192,7 +194,13 @@ function global:Set-BingDesign($element, $farben) {
         $element.FlatAppearance.BorderColor = $farben.line
         $element.FlatAppearance.MouseOverBackColor = $farben.surface
         $element.FlatAppearance.MouseDownBackColor = $farben.background
-        if ($element.Tag -eq 'BingStart') { $element.FlatAppearance.BorderColor = $farben.primary }
+        if ($element.Tag -eq 'BingStart') {
+            $element.BackColor = $farben.primary
+            $element.ForeColor = $farben.onPrimary
+            $element.FlatAppearance.BorderColor = $farben.primary
+            $element.FlatAppearance.MouseOverBackColor = $farben.primary
+            $element.FlatAppearance.MouseDownBackColor = $farben.primary
+        }
     } elseif ($element -is [Windows.Forms.TextBoxBase] -or $element -is [Windows.Forms.ComboBox] -or
         $element -is [Windows.Forms.NumericUpDown] -or $element -is [Windows.Forms.ListBox]) {
         $element.BackColor = $farben.raised
@@ -200,10 +208,10 @@ function global:Set-BingDesign($element, $farben) {
         $element.BackColor = $farben.background
         $element.LineColor = $farben.line
     } elseif ($element -is [Windows.Forms.MenuStrip]) {
-        $element.BackColor = $farben.surface
+        $element.BackColor = $farben.navigationBar
         foreach ($menu in $element.Items) {
-            $menu.BackColor = $farben.surface
-            $menu.ForeColor = $farben.text
+            $menu.BackColor = $farben.navigationBar
+            $menu.ForeColor = $farben.onNavigationBar
             $menu.DropDown.BackColor = $farben.surface
             foreach ($eintrag in $menu.DropDownItems) {
                 $eintrag.BackColor = $farben.surface
@@ -214,6 +222,10 @@ function global:Set-BingDesign($element, $farben) {
         $element.BackColor = $farben.surface
     }
     if ($element.Tag -eq 'BingHinweis') { $element.ForeColor = $farben.muted }
+    if ($element.Tag -eq 'BingStatus') {
+        $element.BackColor = $farben.statusBar
+        $element.ForeColor = $farben.onStatusBar
+    }
     foreach ($kind in $element.Controls) { Set-BingDesign $kind $farben }
 }
 
@@ -311,7 +323,7 @@ function global:Show-BingThemeManager($parent, $state, $apply, $ownItem, $load) 
 }
 
 function global:Initialize-BingDesign($form, [string]$pfad) {
-    $zustand = @{ Name = 'Dunkel'; EigeneFarben = $null; Theme = $null; Palette = $null; Farben = $null; Sammlung = @(); Auswahl = -1 }
+    $zustand = @{ Name = 'System'; EigeneFarben = $null; Theme = $null; Palette = $null; Farben = $null; Gradient = $null; Sammlung = @(); Auswahl = -1 }
     if (Test-Path -LiteralPath $pfad -PathType Leaf) {
         try {
             $daten = Get-Content -LiteralPath $pfad -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -329,7 +341,7 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
             } elseif ($daten.Name -is [string] -and ($daten.Name -eq 'System' -or $global:BingDesigns.Contains($daten.Name))) {
                 $zustand.Name = $daten.Name
             }
-        } catch { $zustand.Name = 'Dunkel' }
+        } catch { $zustand.Name = 'System' }
     }
 
     $menu = New-Object Windows.Forms.MenuStrip
@@ -344,21 +356,22 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
     $timer = New-Object Windows.Forms.Timer
     $timer.Interval = 1500
     $anwenden = {
-        if ($zustand.Name -eq 'System') {
-            $zustand.Palette = Get-BingSystemPalette
-            $basis = if ($zustand.Palette -eq 'dark') { 'Dunkel' } else { 'Hell' }
-            $zustand.Farben = Get-BingDesignFarben $basis $null
-        } elseif ($zustand.Name -eq 'Eigenes Design' -and $zustand.Theme) {
-            $zustand.Palette = Get-BingThemePalette $zustand.Theme
-            $palette = ConvertTo-BingDesign $zustand.Theme.palettes.($zustand.Palette)
+        $basis = $zustand.Name
+        if ($basis -eq 'System') {
+            $basis = if ((Get-BingSystemPalette) -eq 'dark') { 'Dunkel' } else { 'Hell' }
+        }
+        $theme = if ($basis -eq 'Eigenes Design') { $zustand.Theme } else { $global:BingStandardThemes[$basis] }
+        $zustand.Gradient = $null
+        if ($theme) {
+            $zustand.Palette = Get-BingThemePalette $theme
+            $palette = ConvertTo-BingDesign $theme.palettes.($zustand.Palette)
             $zustand.Farben = Get-BingDesignFarben 'Eigenes Design' $palette
+            if ($theme.gradients) { $zustand.Gradient = $theme.gradients.($zustand.Palette) }
         } else {
-            $zustand.Farben = Get-BingDesignFarben $zustand.Name $zustand.EigeneFarben
+            $zustand.Farben = Get-BingDesignFarben $basis $zustand.EigeneFarben
         }
         Set-BingDesign $form $zustand.Farben
-        Set-BingHeaderGradient $menu $(if ($zustand.Name -eq 'Eigenes Design' -and $zustand.Theme.gradients) {
-            $zustand.Theme.gradients.($zustand.Palette)
-        })
+        Set-BingHeaderGradient $menu $zustand.Gradient
         $timer.Enabled = $zustand.Name -eq 'System' -or
             ($zustand.Name -eq 'Eigenes Design' -and $zustand.Theme.mode -eq 'system')
     }.GetNewClosure()
@@ -366,9 +379,7 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
         if ($zustand.Palette -ne (Get-BingSystemPalette)) { & $anwenden }
     }.GetNewClosure())
     $menu.Add_SizeChanged({
-        if ($zustand.Name -eq 'Eigenes Design' -and $zustand.Theme.gradients -and $zustand.Palette) {
-            Set-BingHeaderGradient $menu $zustand.Theme.gradients.($zustand.Palette)
-        }
+        if ($zustand.Gradient) { Set-BingHeaderGradient $menu $zustand.Gradient }
     }.GetNewClosure())
     $form.Add_FormClosed({
         $timer.Stop()
@@ -444,4 +455,10 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
 
     & $anwenden
     return $zustand
+}
+
+foreach ($standard in 'Dunkel', 'Hell') {
+    $entry = Read-BingThemeFile (Join-Path $PSScriptRoot "Design-$standard.json")
+    $global:BingStandardThemes[$standard] = $entry.Theme
+    $global:BingDesigns[$standard] = $entry.Farben
 }
