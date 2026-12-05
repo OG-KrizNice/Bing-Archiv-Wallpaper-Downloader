@@ -1,10 +1,10 @@
-# ============================================================
+﻿# ============================================================
 #  Bing-Archiv: Konfigurationsfenster
 #  Start per Doppelklick auf Bing-Archiv-Fenster.bat
 #  Liest und schreibt die config.ini unter Dokumente\Bing-Archiv.
 #  Kommentare in der config.ini bleiben erhalten.
 # ============================================================
-param([string]$InstallationsOrdner = '', [string]$LauncherDatei = '')
+param([string]$InstallationsOrdner = '', [string]$LauncherDatei = '', [string]$UiTestRoot = '')
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
@@ -18,6 +18,9 @@ $PaketStart = $InstallationsOrdner -ne ''
 . (Join-Path $PSScriptRoot 'Fortschritt.ps1')
 . (Join-Path $PSScriptRoot 'Design.ps1')
 $ordnerStandard = Get-BingOrdner
+if ($UiTestRoot) { $ordnerStandard = @{ Daten = $UiTestRoot; Download = (Join-Path $UiTestRoot 'original'); VierK = (Join-Path $UiTestRoot '4k') } }
+. (Join-Path $PSScriptRoot 'Bing-Locale.ps1')
+Initialize-BingLocale (Join-Path $ordnerStandard.Daten 'ui-settings.json')
 if (-not $PaketStart) { $InstallationsOrdner = $PSScriptRoot }
 $RealEsrganSpeicher = Join-Path $ordnerStandard.Daten 'Real-ESRGAN'
 $ConfigPfad = Join-Path $ordnerStandard.Daten 'config.ini'
@@ -146,6 +149,7 @@ function Setze-Zahl($feld, $wert, $standard) {
 function Neue-Beschriftung($eltern, [string]$text, [int]$x, [int]$y, [int]$breite) {
     $l = New-Object System.Windows.Forms.Label
     $l.Text = $text
+    $l.AutoEllipsis = $true
     $l.Location = New-Object System.Drawing.Point($x, ($y + 3))
     $l.Size = New-Object System.Drawing.Size($breite, 20)
     $eltern.Controls.Add($l)
@@ -160,13 +164,13 @@ function Neue-Pfadzeile($gruppe, [string]$text, [int]$y, [string]$typ) {
     $gruppe.Controls.Add($tb)
 
     $b = New-Object System.Windows.Forms.Button
-    $b.Text = "Waehlen ..."
+    $b.Text = (Bing-T 'Waehlen ...')
     $b.Location = New-Object System.Drawing.Point(525, ($y - 1))
     $b.Size = New-Object System.Drawing.Size(85, 25)
     $b.Add_Click({
         if ($typ -eq "datei") {
             $d = New-Object System.Windows.Forms.OpenFileDialog
-            $d.Filter = "Programm (*.exe)|*.exe|Alle Dateien (*.*)|*.*"
+            $d.Filter = ((Bing-T 'Programm (*.exe)') + "|*.exe|" + (Bing-T 'Alle Dateien') + " (*.*)|*.*")
             if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $tb.Text = $d.FileName }
         }
         else {
@@ -223,7 +227,11 @@ try {
     }
 
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = "Bing-Archiv - Einstellungen"
+    $form.Text = (Bing-T 'Bing-Archiv - Einstellungen')
+    if ($BingUiState.Language -eq 'ar') {
+        $form.RightToLeft = [System.Windows.Forms.RightToLeft]::Yes
+        $form.RightToLeftLayout = $true
+    }
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"
     $form.ShowInTaskbar = $true
@@ -236,14 +244,14 @@ try {
     $form.Font = New-Object System.Drawing.Font("Segoe UI", 9)
 
     # --- Ordner und Programm ---
-    $gOrdner = Neue-Gruppe $form "Ordner und Programm" 10 170
-    $tbDl    = Neue-Pfadzeile $gOrdner "Download-Ordner (Originale)" 25 "ordner"
-    $tbUp    = Neue-Pfadzeile $gOrdner "4K-Ordner" 60 "ordner"
+    $gOrdner = Neue-Gruppe $form (Bing-T 'Ordner und Programm') 10 170
+    $tbDl    = Neue-Pfadzeile $gOrdner (Bing-T 'Download-Ordner (Originale)') 25 "ordner"
+    $tbUp    = Neue-Pfadzeile $gOrdner (Bing-T '4K-Ordner') 60 "ordner"
     $tbExe   = Neue-Pfadzeile $gOrdner "Real-ESRGAN (exe)" 95 "datei"
-    $tbModP  = Neue-Pfadzeile $gOrdner "Modell-Ordner (optional)" 130 "ordner"
+    $tbModP  = Neue-Pfadzeile $gOrdner (Bing-T 'Modell-Ordner (optional)') 130 "ordner"
 
     # --- Laender ---
-    $gLand = Neue-Gruppe $form "Laender (Haekchen = wird heruntergeladen)" 190 135
+    $gLand = Neue-Gruppe $form (Bing-T 'Laender (Haekchen = wird heruntergeladen)') 190 135
     $laender = @(
         @{ K = "US";    T = "US - USA" },
         @{ K = "DE";    T = "DE - Deutschland" },
@@ -269,16 +277,16 @@ try {
     }
 
     # --- Ablauf ---
-    $gAblauf = Neue-Gruppe $form "Ablauf" 335 80
-    $cbDownload = Neues-Haekchen $gAblauf "Bilder herunterladen" 15 22 190
-    $cbUpscale  = Neues-Haekchen $gAblauf "Zu kleine Bilder hochskalieren" 215 22 200
-    $cbDup      = Neues-Haekchen $gAblauf "Doppelte Fotos ueberspringen" 420 22 190
-    $cbKopie    = Neues-Haekchen $gAblauf "Bilder, die schon 4K sind, kopieren" 15 48 250
-    $cbJahre    = Neues-Haekchen $gAblauf "In Jahresordner sortieren" 280 48 200
+    $gAblauf = Neue-Gruppe $form (Bing-T 'Ablauf') 335 80
+    $cbDownload = Neues-Haekchen $gAblauf (Bing-T 'Bilder herunterladen') 15 22 190
+    $cbUpscale  = Neues-Haekchen $gAblauf (Bing-T 'Zu kleine Bilder hochskalieren') 215 22 200
+    $cbDup      = Neues-Haekchen $gAblauf (Bing-T 'Doppelte Fotos ueberspringen') 420 22 190
+    $cbKopie    = Neues-Haekchen $gAblauf (Bing-T 'Bilder, die schon 4K sind, kopieren') 15 48 250
+    $cbJahre    = Neues-Haekchen $gAblauf (Bing-T 'In Jahresordner sortieren') 280 48 200
 
     # --- Qualitaet und Geschwindigkeit ---
-    $gQual = Neue-Gruppe $form "Qualitaet und Geschwindigkeit" 425 180
-    [void](Neue-Beschriftung $gQual "Modell (Qualitaet)" 10 25 125)
+    $gQual = Neue-Gruppe $form (Bing-T 'Qualitaet und Geschwindigkeit') 425 180
+    [void](Neue-Beschriftung $gQual (Bing-T 'Modell (Qualitaet)') 10 25 125)
     $cbModell = New-Object System.Windows.Forms.ComboBox
     $cbModell.Location = New-Object System.Drawing.Point(140, 25)
     $cbModell.Size = New-Object System.Drawing.Size(150, 23)
@@ -286,7 +294,7 @@ try {
     [void]$cbModell.Items.AddRange(@("realesrgan-x4plus", "realesrnet-x4plus", "realesrgan-x4plus-anime"))
     $gQual.Controls.Add($cbModell)
 
-    [void](Neue-Beschriftung $gQual "Format" 310 25 125)
+    [void](Neue-Beschriftung $gQual (Bing-T 'Format') 310 25 125)
     $cbFormat = New-Object System.Windows.Forms.ComboBox
     $cbFormat.Location = New-Object System.Drawing.Point(440, 25)
     $cbFormat.Size = New-Object System.Drawing.Size(150, 23)
@@ -294,26 +302,26 @@ try {
     [void]$cbFormat.Items.AddRange(@("jpg", "png"))
     $gQual.Controls.Add($cbFormat)
 
-    [void](Neue-Beschriftung $gQual "Ziel-Breite (Pixel)" 10 58 125)
+    [void](Neue-Beschriftung $gQual (Bing-T 'Ziel-Breite (Pixel)') 10 58 125)
     $nBreite = Neues-Zahlenfeld $gQual 140 58 150 640 15360 10
-    [void](Neue-Beschriftung $gQual "Ziel-Hoehe (Pixel)" 310 58 125)
+    [void](Neue-Beschriftung $gQual (Bing-T 'Ziel-Hoehe (Pixel)') 310 58 125)
     $nHoehe = Neues-Zahlenfeld $gQual 440 58 150 360 8640 10
 
-    [void](Neue-Beschriftung $gQual "JPG-Qualitaet (1-100)" 10 91 125)
+    [void](Neue-Beschriftung $gQual (Bing-T 'JPG-Qualitaet (1-100)') 10 91 125)
     $nJpg = Neues-Zahlenfeld $gQual 140 91 150 1 100 1
-    [void](Neue-Beschriftung $gQual "Parallele Worker (1-3)" 310 91 130)
+    [void](Neue-Beschriftung $gQual (Bing-T 'Parallele Worker (1-3)') 310 91 130)
     $nFenster = Neues-Zahlenfeld $gQual 440 91 150 1 3 1
 
-    [void](Neue-Beschriftung $gQual "Kachelgroesse (0 = auto)" 10 124 130)
+    [void](Neue-Beschriftung $gQual (Bing-T 'Kachelgroesse (0 = auto)') 10 124 130)
     $nKachel = Neues-Zahlenfeld $gQual 140 124 150 0 2000 50
-    [void](Neue-Beschriftung $gQual "Neu erzeugen ab" 310 124 125)
+    [void](Neue-Beschriftung $gQual (Bing-T 'Neu erzeugen ab') 310 124 125)
     $tbAb = New-Object System.Windows.Forms.TextBox
     $tbAb.Location = New-Object System.Drawing.Point(440, 124)
     $tbAb.Size = New-Object System.Drawing.Size(150, 23)
     $gQual.Controls.Add($tbAb)
 
     $hinweis = New-Object System.Windows.Forms.Label
-    $hinweis.Text = "Neu erzeugen ab: nur zum Reparieren, Format 2026-11-24 22:30 (loescht alle 4K-Bilder ab dann). Danach wieder leeren!"
+    $hinweis.Text = (Bing-T 'Neu erzeugen ab: nur zum Reparieren, Format 2026-11-24 22:30 (loescht alle 4K-Bilder ab dann). Danach wieder leeren!')
     $hinweis.Location = New-Object System.Drawing.Point(10, 152)
     $hinweis.Size = New-Object System.Drawing.Size(600, 25)
     $hinweis.Tag = 'BingHinweis'
@@ -321,13 +329,13 @@ try {
 
     # --- Knoepfe ---
     $btnSpeichern = New-Object System.Windows.Forms.Button
-    $btnSpeichern.Text = "Speichern"
+    $btnSpeichern.Text = (Bing-T 'Speichern')
     $btnSpeichern.Location = New-Object System.Drawing.Point(12, 625)
     $btnSpeichern.Size = New-Object System.Drawing.Size(150, 40)
     $form.Controls.Add($btnSpeichern)
 
     $btnStart = New-Object System.Windows.Forms.Button
-    $btnStart.Text = "Speichern und starten"
+    $btnStart.Text = (Bing-T 'Speichern und starten')
     $btnStart.Tag = 'BingStart'
     $btnStart.Location = New-Object System.Drawing.Point(172, 625)
     $btnStart.Size = New-Object System.Drawing.Size(200, 40)
@@ -335,18 +343,18 @@ try {
     $form.Controls.Add($btnStart)
 
     $btnGalerie = New-Object System.Windows.Forms.Button
-    $btnGalerie.Text = 'Galerie'
+    $btnGalerie.Text = (Bing-T 'Galerie')
     $btnGalerie.SetBounds(382, 625, 90, 40)
     $form.Controls.Add($btnGalerie)
     Show-BingGalerie $form $tbUp $btnGalerie
 
-    $updateStatus = Neue-Beschriftung $form 'Real-ESRGAN wird geprueft ...' 12 667 620
+    $updateStatus = Neue-Beschriftung $form (Bing-T 'Real-ESRGAN wird geprueft ...') 12 667 620
     $updateStatus.Tag = 'BingHinweis'
     $tipp = New-Object System.Windows.Forms.ToolTip
     $tipp.SetToolTip($tbExe, 'Leeres Feld: Real-ESRGAN automatisch verwalten')
 
     $btnZu = New-Object System.Windows.Forms.Button
-    $btnZu.Text = "Schliessen"
+    $btnZu.Text = (Bing-T 'Schliessen')
     $btnZu.Location = New-Object System.Drawing.Point(482, 625)
     $btnZu.Size = New-Object System.Drawing.Size(150, 40)
     $btnZu.Add_Click({ $form.Close() })
@@ -401,22 +409,22 @@ try {
     # ------------------------------------------------------------
     $speichern = {
         if ($tbDl.Text.Trim() -eq "" -or $tbUp.Text.Trim() -eq "") {
-            [System.Windows.Forms.MessageBox]::Show("Bitte Download-Ordner und 4K-Ordner angeben.", "Bing-Archiv", "OK", "Warning") | Out-Null
+            [System.Windows.Forms.MessageBox]::Show((Bing-T 'Bitte Download-Ordner und 4K-Ordner angeben.'), "Bing-Archiv", "OK", "Warning") | Out-Null
             return $false
         }
         if ($tbDl.Text.Trim().TrimEnd("\") -eq $tbUp.Text.Trim().TrimEnd("\")) {
-            [System.Windows.Forms.MessageBox]::Show("Download-Ordner und 4K-Ordner muessen verschieden sein, sonst werden Originale und 4K-Bilder vermischt.", "Bing-Archiv", "OK", "Warning") | Out-Null
+            [System.Windows.Forms.MessageBox]::Show((Bing-T 'Download-Ordner und 4K-Ordner muessen verschieden sein, sonst werden Originale und 4K-Bilder vermischt.'), "Bing-Archiv", "OK", "Warning") | Out-Null
             return $false
         }
         $ab = $tbAb.Text.Trim()
         if ($ab -ne "" -and $ab -notmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$') {
-            [System.Windows.Forms.MessageBox]::Show("Bei 'Neu erzeugen ab' bitte das Format 2026-11-24 22:30 verwenden oder das Feld leeren.", "Bing-Archiv", "OK", "Warning") | Out-Null
+            [System.Windows.Forms.MessageBox]::Show((Bing-T 'Bei ''Neu erzeugen ab'' bitte das Format 2026-11-24 22:30 verwenden oder das Feld leeren.'), "Bing-Archiv", "OK", "Warning") | Out-Null
             return $false
         }
         $keinLand = $true
         foreach ($k in $landHaken.Keys) { if ($landHaken[$k].Checked) { $keinLand = $false } }
         if ($cbDownload.Checked -and $keinLand) {
-            [System.Windows.Forms.MessageBox]::Show("Download ist eingeschaltet, aber kein Land ausgewaehlt. Bitte mindestens ein Land ankreuzen.", "Bing-Archiv", "OK", "Warning") | Out-Null
+            [System.Windows.Forms.MessageBox]::Show((Bing-T 'Download ist eingeschaltet, aber kein Land ausgewaehlt. Bitte mindestens ein Land ankreuzen.'), "Bing-Archiv", "OK", "Warning") | Out-Null
             return $false
         }
         $werte = [ordered]@{}
@@ -446,11 +454,11 @@ try {
     $btnSpeichern.Add_Click({
         try {
             if (& $speichern) {
-                [System.Windows.Forms.MessageBox]::Show("Einstellungen gespeichert.", "Bing-Archiv", "OK", "Information") | Out-Null
+                [System.Windows.Forms.MessageBox]::Show((Bing-T 'Einstellungen gespeichert.'), "Bing-Archiv", "OK", "Information") | Out-Null
             }
         }
         catch {
-            [System.Windows.Forms.MessageBox]::Show("Fehler beim Speichern:`n" + $_.Exception.Message, "Bing-Archiv", "OK", "Error") | Out-Null
+            [System.Windows.Forms.MessageBox]::Show(((Bing-T 'Fehler') + " (" + (Bing-T 'Speichern') + "):" + [Environment]::NewLine + $_.Exception.Message), "Bing-Archiv", "OK", "Error") | Out-Null
         }
     })
 
@@ -471,7 +479,7 @@ try {
             }
         }
         catch {
-            [System.Windows.Forms.MessageBox]::Show("Fehler:`n" + $_.Exception.Message, "Bing-Archiv", "OK", "Error") | Out-Null
+            [System.Windows.Forms.MessageBox]::Show(((Bing-T 'Fehler') + ":" + [Environment]::NewLine + $_.Exception.Message), "Bing-Archiv", "OK", "Error") | Out-Null
         }
     })
 
@@ -493,16 +501,22 @@ try {
         $timer.Stop()
         try {
             [void]$update.EndInvoke($vorgang)
-            $updateStatus.Text = 'Real-ESRGAN ist bereit. Offizielles Windows-Paket geprueft.'
+            $updateStatus.Text = (Bing-T 'Real-ESRGAN ist bereit. Offizielles Windows-Paket geprueft.')
         } catch {
             if (Get-BingRealEsrgan $tbExe.Text.Trim()) {
-                $updateStatus.Text = 'Update nicht erreichbar. Vorhandenes Real-ESRGAN bleibt nutzbar.'
+                $updateStatus.Text = (Bing-T 'Update nicht erreichbar. Vorhandenes Real-ESRGAN bleibt nutzbar.')
             } else {
-                $updateStatus.Text = 'Real-ESRGAN fehlt: ' + $_.Exception.GetBaseException().Message
+                $updateStatus.Text = (Bing-T 'Real-ESRGAN fehlt: ') + $_.Exception.GetBaseException().Message
             }
         }
     })
     $designZustand = Initialize-BingDesign $form (Join-Path $ordnerStandard.Daten 'design.json')
+    if ($UiTestRoot) {
+        try {
+            [pscustomobject]@{ Title = $form.Text; Mode = [string]$form.RightToLeft; Count = $form.Controls.Count }
+            return
+        } finally { $timer.Dispose(); $update.Dispose(); $tipp.Dispose(); $form.Dispose() }
+    }
     try { [void]$form.ShowDialog() }
     finally {
         $timer.Dispose()
@@ -511,5 +525,6 @@ try {
     }
 }
 catch {
+    if ($UiTestRoot) { throw }
     [System.Windows.Forms.MessageBox]::Show("Das Fenster konnte nicht gestartet werden:`n" + $_.Exception.Message, "Bing-Archiv", "OK", "Error") | Out-Null
 }

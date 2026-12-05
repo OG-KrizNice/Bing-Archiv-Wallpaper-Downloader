@@ -1,18 +1,27 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Windows.Forms;
 
+[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyInformationalVersion("1.0.2")]
+
 internal static class Launcher
 {
     [STAThread]
-    private static void Main()
+    private static int Main(string[] args)
     {
         try
         {
             var assembly = Assembly.GetExecutingAssembly();
+            if (args.Length == 1 && args[0] == "--self-test")
+            {
+                return assembly.GetManifestResourceInfo("Bing-Locale.json") != null
+                    && assembly.GetManifestResourceInfo("Bing-Locale.ps1") != null
+                    && assembly.GetManifestResourceInfo("Bing-Archiv.ico") != null ? 0 : 1;
+            }
             var appFolder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Bing-Archiv");
             string version;
@@ -54,10 +63,12 @@ internal static class Launcher
                 CreateNoWindow = true
             };
             using (Process.Start(start)) { }
+            return 0;
         }
         catch (Exception error)
         {
             MessageBox.Show(error.Message, "Bing-Archiv", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
         }
     }
 

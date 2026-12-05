@@ -1,16 +1,16 @@
-function Show-BingFortschritt($eltern, [string[]]$argumente, [string]$arbeitsordner, $farben) {
+﻿function Show-BingFortschritt($eltern, [string[]]$argumente, [string]$arbeitsordner, $farben) {
     if (-not ('BingProzess' -as [type])) {
         Add-Type -Path (Join-Path $PSScriptRoot 'Bing-Prozess.cs')
     }
     $fenster = New-Object Windows.Forms.Form
-    $fenster.Text = 'Bing-Archiv - Fortschritt'
+    $fenster.Text = (Bing-T 'Bing-Archiv - Fortschritt')
     $fenster.ShowInTaskbar = $false
     $fenster.StartPosition = 'CenterParent'
     $fenster.ClientSize = New-Object Drawing.Size(800, 490)
     $fenster.MinimumSize = New-Object Drawing.Size(470, 300)
 
     $status = New-Object Windows.Forms.Label
-    $status.Text = 'Bing-Archiv arbeitet ...'
+    $status.Text = (Bing-T 'Bing-Archiv arbeitet ...')
     $status.SetBounds(12, 12, 776, 22)
     $status.Anchor = 'Top, Left, Right'
     $fenster.Controls.Add($status)
@@ -24,7 +24,7 @@ function Show-BingFortschritt($eltern, [string[]]$argumente, [string]$arbeitsord
     $fenster.Controls.Add($ausgabe)
 
     $schliessen = New-Object Windows.Forms.Button
-    $schliessen.Text = 'Schliessen'
+    $schliessen.Text = (Bing-T 'Schliessen')
     $schliessen.SetBounds(660, 450, 128, 28)
     $schliessen.Anchor = 'Bottom, Right'
     $schliessen.Enabled = $false
@@ -41,14 +41,14 @@ function Show-BingFortschritt($eltern, [string[]]$argumente, [string]$arbeitsord
             param($sender, $ereignis)
             if ($ereignis.CloseReason -eq 'UserClosing' -and -not $schliessen.Enabled) {
                 $ereignis.Cancel = $true
-                $status.Text = 'Bing-Archiv arbeitet. Das Fenster kann nach Abschluss geschlossen werden.'
+                $status.Text = (Bing-T 'Bing-Archiv arbeitet. Das Fenster kann nach Abschluss geschlossen werden.')
             }
         })
         $timer.Add_Tick({
             if ($prozess.HasExited) {
                 $code = $prozess.Finish()
                 $timer.Stop()
-                $status.Text = if ($code -eq 0) { 'Lauf beendet. Details stehen im Protokoll.' }
+                $status.Text = if ($code -eq 0) { (Bing-T 'Lauf beendet. Details stehen im Protokoll.') }
                     else { "Lauf mit Fehlercode $code beendet. Details stehen im Protokoll." }
                 if ($code -ne 0 -and $farben) { $status.ForeColor = $farben.error }
                 $schliessen.Enabled = $true

@@ -17,3 +17,10 @@ Einstellungen und App-Daten liegen unter **Dokumente → Bing-Archiv**. Original
 ## Aus dem Quellcode bauen
 
 Starte im Projektordner unter Windows `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Exe.ps1`. Das Buildskript verwendet den C#-Compiler aus dem auf Windows vorhandenen .NET Framework und legt `Bing-Archiv.exe` im Projektordner ab.
+
+## Version 1.0.2
+
+- Zehn Oberflachensprachen. Deutsch bleibt die Voreinstellung. Arabische Formulare verwenden eine Rechts-nach-links-Anordnung.
+- Gemeinsame Theme-JSONs importieren, auswahlen und entfernen. Unterstutzt den System-, Hell- und Dunkelmodus sowie Kopfzeilenverlaufe.
+- Optionaler App-Update-Check beim Start. Ein neuer Download muss bestatigt werden; die EXE wird nicht automatisch ersetzt.
+- Zum Aktualisieren das bisherige Fenster schliessen und nur die EXE ersetzen. Die Bilder und Einstellungen bleiben im bisherigen Ordner.

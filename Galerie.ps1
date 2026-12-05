@@ -1,4 +1,4 @@
-function Format-BingBildDateigroesse([long]$bytes) {
+﻿function Format-BingBildDateigroesse([long]$bytes) {
     if ($bytes -ge 1GB) { return '{0:N2} GiB ({1:N0} Byte)' -f ($bytes / 1GB), $bytes }
     if ($bytes -ge 1MB) { return '{0:N2} MiB ({1:N0} Byte)' -f ($bytes / 1MB), $bytes }
     if ($bytes -ge 1KB) { return '{0:N2} KiB ({1:N0} Byte)' -f ($bytes / 1KB), $bytes }
@@ -44,7 +44,7 @@ function Get-BingBildMetadaten([Drawing.Image]$bild) {
 
 function Show-BingGalerie($form, $pfadFeld, $button) {
     $bereich = New-Object Windows.Forms.GroupBox
-    $bereich.Text = '4K-Galerie'
+    $bereich.Text = (Bing-T '4K-Galerie')
     $bereich.Location = New-Object Drawing.Point(645, 10)
     $bereich.Size = New-Object Drawing.Size(540, 655)
     $bereich.Visible = $false
@@ -85,7 +85,7 @@ function Show-BingGalerie($form, $pfadFeld, $button) {
                 $neu.Tag = $kind.FullName
                 [void]$neu.Nodes.Add('')
             }
-        } catch { $info.Text = 'Ordner konnte nicht gelesen werden.' }
+        } catch { $info.Text = (Bing-T 'Ordner konnte nicht gelesen werden.') }
     }.GetNewClosure())
 
     $ordner.Add_AfterSelect({
@@ -100,7 +100,7 @@ function Show-BingGalerie($form, $pfadFeld, $button) {
             }
             $info.Text = "$($dateien.Items.Count) Bilder"
             if ($dateien.Items.Count) { $dateien.SelectedIndex = 0 }
-        } catch { $info.Text = 'Bilder konnten nicht aufgelistet werden.' }
+        } catch { $info.Text = (Bing-T 'Bilder konnten nicht aufgelistet werden.') }
     }.GetNewClosure())
 
     $dateien.Add_SelectedIndexChanged({
@@ -123,7 +123,7 @@ function Show-BingGalerie($form, $pfadFeld, $button) {
                 )
                 $info.Lines = [string[]]$zeilen
             } finally { $original.Dispose() }
-        } catch { $info.Text = 'Vorschau konnte nicht geladen werden.' }
+        } catch { $info.Text = (Bing-T 'Vorschau konnte nicht geladen werden.') }
     }.GetNewClosure())
 
     $laden = {
@@ -132,7 +132,7 @@ function Show-BingGalerie($form, $pfadFeld, $button) {
         $ordner.Nodes.Clear()
         $pfad = $pfadFeld.Text.Trim()
         if (-not $pfad -or -not (Test-Path -LiteralPath $pfad -PathType Container)) {
-            $info.Text = 'Der eingestellte 4K-Ordner ist noch nicht vorhanden.'
+            $info.Text = (Bing-T 'Der eingestellte 4K-Ordner ist noch nicht vorhanden.')
             return
         }
         $wurzel = $ordner.Nodes.Add('4K-Ordner')
@@ -147,11 +147,11 @@ function Show-BingGalerie($form, $pfadFeld, $button) {
         $bereich.Visible = $offen
         if ($offen) {
             $form.ClientSize = New-Object Drawing.Size(1197, $form.ClientSize.Height)
-            $button.Text = 'Galerie zu'
+            $button.Text = (Bing-T 'Galerie zu')
             & $laden
         } else {
             $form.ClientSize = New-Object Drawing.Size(645, $form.ClientSize.Height)
-            $button.Text = 'Galerie'
+            $button.Text = (Bing-T 'Galerie')
             $dateien.ClearSelected()
             $dateien.Items.Clear()
         }
