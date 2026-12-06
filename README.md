@@ -12,7 +12,7 @@ Einstellungen und App-Daten liegen unter **Dokumente → Bing-Archiv**. Original
 
 - **Speichern und starten** öffnet das Live-Protokoll für Download und Hochskalieren.
 - **Galerie** öffnet rechts den eingestellten 4K-Ordner. Wähle einen Unterordner und ein Bild, um Vorschau, Auflösung, Dateigröße und lesbare Bildmetadaten anzuzeigen.
-- **Design** bietet sechs Farbschemata und unterstützt eigene Design-JSON-Dateien. **System** folgt automatisch dem hellen oder dunklen App-Modus von Windows.
+- **Design → Canva** enthält 45 [Canva-Farbpaletten](https://www.canva.com/de_de/lernen/schoene-farbpaletten-und-farbkombinationen/) mit je einer hellen und dunklen Variante. **System** folgt dem Windows-App-Modus und wechselt zwischen den Standarddesigns **Hell** und **Dunkel**. Eigene Design-JSON-Dateien lassen sich weiterhin importieren und verwalten.
 
 ## Aus dem Quellcode bauen
 

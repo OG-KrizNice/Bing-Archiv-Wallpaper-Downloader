@@ -4,21 +4,6 @@ $global:BingZusatzFarben = @('onPrimary', 'statusBar', 'onStatusBar', 'navigatio
 $global:BingDesigns = [ordered]@{
     Dunkel = $null
     Hell = $null
-    Kontrast = @{
-        background='#090717'; surface='#16122a'; text='#fff9eb'; muted='#e3d8fb'; line='#8873b3'; raised='#271f40'
-    }
-    GTA = @{
-        background='#160f27'; surface='#271937'; text='#fff0fb'; muted='#e8bddc'; line='#845486'
-        raised='#3a2450'; primary='#bf347e'; focus='#7ff5dc'
-    }
-    Minecraft = @{
-        background='#181e15'; surface='#263822'; text='#f3f5de'; muted='#c3d5a5'; line='#69825a'
-        raised='#3c4930'; primary='#4b732d'; focus='#f4e090'
-    }
-    Diablo = @{
-        background='#170f0e'; surface='#2a1b18'; text='#f6e8cd'; muted='#d3b89f'; line='#795044'
-        raised='#3a2520'; primary='#9c3228'; focus='#f4bd6f'
-    }
 }
 
 function global:ConvertTo-BingDesign($daten) {
@@ -180,6 +165,17 @@ function global:Set-BingFensterStil($form, $farben) {
     }
 }
 
+function global:Set-BingDesignDropdown($menu, $farben) {
+    $menu.DropDown.BackColor = $farben.surface
+    foreach ($eintrag in $menu.DropDownItems) {
+        $eintrag.BackColor = $farben.surface
+        $eintrag.ForeColor = $farben.text
+        if ($eintrag -is [Windows.Forms.ToolStripMenuItem] -and $eintrag.HasDropDownItems) {
+            Set-BingDesignDropdown $eintrag $farben
+        }
+    }
+}
+
 function global:Set-BingDesign($element, $farben) {
     $element.ForeColor = $farben.text
     if ($element -is [Windows.Forms.Form]) {
@@ -212,11 +208,7 @@ function global:Set-BingDesign($element, $farben) {
         foreach ($menu in $element.Items) {
             $menu.BackColor = $farben.navigationBar
             $menu.ForeColor = $farben.onNavigationBar
-            $menu.DropDown.BackColor = $farben.surface
-            foreach ($eintrag in $menu.DropDownItems) {
-                $eintrag.BackColor = $farben.surface
-                $eintrag.ForeColor = $farben.text
-            }
+            Set-BingDesignDropdown $menu $farben
         }
     } else {
         $element.BackColor = $farben.surface
@@ -282,7 +274,7 @@ function global:Update-BingThemeManager($dialog) {
                     $theme = $entry.Theme
                     $colors = ConvertTo-BingDesign ([pscustomobject]$entry.Farben)
                 } elseif ($mode -eq 'Eigenes Design') { $mode = 'System' }
-                & $context.Apply $mode $colors $theme $remaining $index
+                & $context.Apply $mode $colors $theme $remaining $index $state.KatalogId $state.KatalogModus
                 $context.OwnItem.Visible = $remaining.Count -gt 0
                 Update-BingThemeManager $view
             } catch { [void][Windows.Forms.MessageBox]::Show($view, $_.Exception.Message, 'Design') }
@@ -323,7 +315,10 @@ function global:Show-BingThemeManager($parent, $state, $apply, $ownItem, $load) 
 }
 
 function global:Initialize-BingDesign($form, [string]$pfad) {
-    $zustand = @{ Name = 'System'; EigeneFarben = $null; Theme = $null; Palette = $null; Farben = $null; Gradient = $null; Sammlung = @(); Auswahl = -1 }
+    $zustand = @{
+        Name = 'System'; EigeneFarben = $null; Theme = $null; Palette = $null; Farben = $null
+        Gradient = $null; Sammlung = @(); Auswahl = -1; KatalogId = ''; KatalogModus = ''
+    }
     if (Test-Path -LiteralPath $pfad -PathType Leaf) {
         try {
             $daten = Get-Content -LiteralPath $pfad -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -336,7 +331,12 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
                 $zustand.Sammlung = @(@{Name='Eigenes Design'; Farben=$zustand.EigeneFarben; Theme=$zustand.Theme})
                 $zustand.Auswahl = 0
             }
-            if ($daten.Name -eq 'Eigenes Design' -and ($zustand.EigeneFarben -or $zustand.Theme)) {
+            if ($daten.Name -eq 'Canva' -and $daten.KatalogId -is [string] -and
+                $global:BingKatalogById.ContainsKey($daten.KatalogId) -and $daten.KatalogModus -cin @('light', 'dark')) {
+                $zustand.Name = 'Canva'
+                $zustand.KatalogId = $daten.KatalogId
+                $zustand.KatalogModus = $daten.KatalogModus
+            } elseif ($daten.Name -eq 'Eigenes Design' -and ($zustand.EigeneFarben -or $zustand.Theme)) {
                 $zustand.Name = 'Eigenes Design'
             } elseif ($daten.Name -is [string] -and ($daten.Name -eq 'System' -or $global:BingDesigns.Contains($daten.Name))) {
                 $zustand.Name = $daten.Name
@@ -362,7 +362,12 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
         }
         $theme = if ($basis -eq 'Eigenes Design') { $zustand.Theme } else { $global:BingStandardThemes[$basis] }
         $zustand.Gradient = $null
-        if ($theme) {
+        if ($basis -eq 'Canva') {
+            $zustand.Palette = $zustand.KatalogModus
+            $katalogTheme = $global:BingKatalogById[$zustand.KatalogId]
+            $palette = ConvertTo-BingDesign $katalogTheme.palettes.($zustand.Palette)
+            $zustand.Farben = Get-BingDesignFarben 'Eigenes Design' $palette
+        } elseif ($theme) {
             $zustand.Palette = Get-BingThemePalette $theme
             $palette = ConvertTo-BingDesign $theme.palettes.($zustand.Palette)
             $zustand.Farben = Get-BingDesignFarben 'Eigenes Design' $palette
@@ -387,16 +392,28 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
         if ($menu.BackgroundImage) { $menu.BackgroundImage.Dispose() }
     }.GetNewClosure())
 
+    $katalog = $null
     $waehlen = {
-        param([string]$name, $eigeneFarben, $theme, [array]$sammlung, [int]$auswahl)
-        Save-BingDesign $pfad @{ Name = $name; EigeneFarben = $eigeneFarben; Theme = $theme; Sammlung = $sammlung; Auswahl = $auswahl }
+        param([string]$name, $eigeneFarben, $theme, [array]$sammlung, [int]$auswahl, [string]$katalogId, [string]$katalogModus)
+        Save-BingDesign $pfad @{
+            Name = $name; EigeneFarben = $eigeneFarben; Theme = $theme; Sammlung = $sammlung; Auswahl = $auswahl
+            KatalogId = $katalogId; KatalogModus = $katalogModus
+        }
         $zustand.Name = $name
         $zustand.EigeneFarben = $eigeneFarben
         $zustand.Theme = $theme
         $zustand.Sammlung = $sammlung
         $zustand.Auswahl = $auswahl
+        $zustand.KatalogId = $katalogId
+        $zustand.KatalogModus = $katalogModus
         foreach ($eintrag in $design.DropDownItems) {
             if ($eintrag.Tag) { $eintrag.Checked = $eintrag.Tag -eq $name }
+        }
+        foreach ($palette in $design.DropDownItems['BingCanvaKatalog'].DropDownItems) {
+            $palette.Checked = $name -eq 'Canva' -and $palette.Tag -eq $katalogId
+            foreach ($modus in $palette.DropDownItems) {
+                $modus.Checked = $palette.Checked -and $modus.Tag -eq $katalogModus
+            }
         }
         & $anwenden
     }.GetNewClosure()
@@ -410,6 +427,27 @@ function global:Initialize-BingDesign($form, [string]$pfad) {
             try { & $waehlen $sender.Tag $zustand.EigeneFarben $zustand.Theme $zustand.Sammlung $zustand.Auswahl }
             catch { [void][Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Design') }
         }.GetNewClosure())
+    }
+    $katalog = $design.DropDownItems.Add('Canva')
+    $katalog.Name = 'BingCanvaKatalog'
+    $katalog.Tag = 'Canva'
+    $katalog.Checked = $zustand.Name -eq 'Canva'
+    foreach ($entry in $global:BingKatalog.themes) {
+        $palette = $katalog.DropDownItems.Add($entry.name.Replace('&', '&&'))
+        $palette.Tag = $entry.id
+        $palette.Checked = $katalog.Checked -and $zustand.KatalogId -eq $entry.id
+        foreach ($mode in 'light', 'dark') {
+            $label = if ($mode -eq 'light') { 'Hell' } else { 'Dunkel' }
+            $option = $palette.DropDownItems.Add((Bing-T $label))
+            $option.Tag = $mode
+            $option.Checked = $palette.Checked -and $zustand.KatalogModus -eq $mode
+            $option.Add_Click({
+                param($sender, $ereignis)
+                try {
+                    & $waehlen 'Canva' $zustand.EigeneFarben $zustand.Theme $zustand.Sammlung $zustand.Auswahl $sender.OwnerItem.Tag $sender.Tag
+                } catch { [void][Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Design') }
+            }.GetNewClosure())
+        }
     }
     $eigene = $design.DropDownItems.Add((Bing-T 'Eigenes Design'))
     $eigene.Tag = 'Eigenes Design'
@@ -461,4 +499,10 @@ foreach ($standard in 'Dunkel', 'Hell') {
     $entry = Read-BingThemeFile (Join-Path $PSScriptRoot "Design-$standard.json")
     $global:BingStandardThemes[$standard] = $entry.Theme
     $global:BingDesigns[$standard] = $entry.Farben
+}
+
+$global:BingKatalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Canva-Themes-Katalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$global:BingKatalogById = @{}
+foreach ($entry in $global:BingKatalog.themes) {
+    $global:BingKatalogById.Add($entry.id, (Read-BingTheme $entry))
 }
